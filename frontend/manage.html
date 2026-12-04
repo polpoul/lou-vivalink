@@ -391,7 +391,7 @@ function renderPhotoList(photos) {
       const sizeStr = kb > 1024 ? `${(kb/1024).toFixed(1)} Mo` : `${kb} Ko`;
       const name = p.filename.replace(/^\d+_/, '');
       card.innerHTML = `
-        <img src="${PHOTOS}/${p.filename}" loading="lazy" alt="" />
+        <img src="${PHOTOS}/${p.filename}?v=${p.size}" loading="lazy" alt="" />
         <div class="photo-card-info">
           <div class="photo-card-name">${name}</div>
           <div class="photo-card-size">${sizeStr}</div>

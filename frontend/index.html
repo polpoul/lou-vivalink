@@ -69,6 +69,8 @@
       padding: 0.5rem 1.1rem; border-radius: 6px; font-size: 0.82rem; letter-spacing: 0.04em; transition: opacity 0.2s;
     }
     .btn-manage:hover { opacity: 0.75; }
+    .diaporama-label { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.82rem; color: var(--mid-gray); }
+    .diaporama-label input { width: 14px; height: 14px; accent-color: var(--dark); cursor: pointer; }
 
     /* Gallery */
     main { padding: 3rem 2.5rem 5rem; max-width: 1400px; margin: 0 auto; }
@@ -136,6 +138,10 @@
   <a class="brand" href="/">Lou <em>&</em> Photos</a>
   <div class="header-right">
     <span class="photo-count" id="photo-count"></span>
+    <label class="diaporama-label">
+      <input type="checkbox" id="diaporama-toggle" onchange="onDiaporamaToggle()" />
+      Diaporama
+    </label>
     <a class="btn-manage" href="/manage.html">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
       Gérer
@@ -254,7 +260,7 @@
       div.style.animationDelay = `${i * 0.035}s`;
       const d = new Date(p.created_at);
       const label = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-      div.innerHTML = `<img src="${PHOTOS}/${p.filename}" loading="lazy" alt="" onerror="this.closest('.polaroid').style.display='none'" /><div class="caption">${label}</div>`;
+      div.innerHTML = `<img src="${PHOTOS}/${p.filename}?v=${p.size}" loading="lazy" alt="" onerror="this.closest('.polaroid').style.display='none'" /><div class="caption">${label}</div>`;
       div.addEventListener('click', () => openLightbox(i));
       cols[i % nCols].appendChild(div);
     });
@@ -266,10 +272,25 @@
     if (photos.length && n !== galleryCols) renderGallery();
   });
 
-  function openLightbox(idx) { lbIdx = idx; updateLb(); document.getElementById('lightbox').classList.add('open'); document.body.style.overflow = 'hidden'; }
-  function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); document.body.style.overflow = ''; }
-  function updateLb() { document.getElementById('lb-img').src = `${PHOTOS}/${photos[lbIdx].filename}`; document.getElementById('lb-counter').textContent = `${lbIdx+1} / ${photos.length}`; }
-  function navLightbox(d) { lbIdx = (lbIdx + d + photos.length) % photos.length; updateLb(); }
+  // Diaporama : défilement automatique dans la visionneuse (case à cocher de l'en-tête)
+  const DIAPORAMA_DELAY = 3500;
+  let diaporamaInterval = null;
+  function startDiaporama() {
+    stopDiaporama();
+    diaporamaInterval = setInterval(() => { lbIdx = (lbIdx + 1) % photos.length; updateLb(); }, DIAPORAMA_DELAY);
+  }
+  function stopDiaporama() { if (diaporamaInterval) { clearInterval(diaporamaInterval); diaporamaInterval = null; } }
+  function onDiaporamaToggle() {
+    if (document.getElementById('diaporama-toggle').checked && document.getElementById('lightbox').classList.contains('open')) startDiaporama();
+    else stopDiaporama();
+  }
+  function openLightbox(idx) {
+    lbIdx = idx; updateLb(); document.getElementById('lightbox').classList.add('open'); document.body.style.overflow = 'hidden';
+    if (document.getElementById('diaporama-toggle').checked) startDiaporama();
+  }
+  function closeLightbox() { stopDiaporama(); document.getElementById('lightbox').classList.remove('open'); document.body.style.overflow = ''; }
+  function updateLb() { document.getElementById('lb-img').src = `${PHOTOS}/${photos[lbIdx].filename}?v=${photos[lbIdx].size}`; document.getElementById('lb-counter').textContent = `${lbIdx+1} / ${photos.length}`; }
+  function navLightbox(d) { lbIdx = (lbIdx + d + photos.length) % photos.length; updateLb(); if (diaporamaInterval) startDiaporama(); }
   document.getElementById('lightbox').addEventListener('click', e => { if (e.target === e.currentTarget) closeLightbox(); });
   document.addEventListener('keydown', e => {
     if (!document.getElementById('lightbox').classList.contains('open')) return;
