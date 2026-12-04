@@ -76,7 +76,8 @@
     #empty-state .icon { font-size: 3rem; opacity: 0.25; }
     #empty-state p { color: var(--mid-gray); }
     #empty-state a { color: var(--dark); font-weight: 500; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px; }
-    #gallery { columns: 4 220px; gap: 1.8rem; }
+    #gallery { display: flex; gap: 1.8rem; align-items: flex-start; }
+    .gallery-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
     .polaroid {
       break-inside: avoid; display: inline-block; width: 100%;
       background: white; padding: 0.85rem 0.85rem 2.4rem;
@@ -85,10 +86,10 @@
       transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.3s ease;
       animation: fadeUp 0.5s ease both;
     }
-    .polaroid:nth-child(4n+1) { transform: rotate(-1.3deg); }
-    .polaroid:nth-child(4n+2) { transform: rotate(0.9deg); }
-    .polaroid:nth-child(4n+3) { transform: rotate(-0.5deg); }
-    .polaroid:nth-child(4n+4) { transform: rotate(1.1deg); }
+    .polaroid.r0 { transform: rotate(-1.3deg); }
+    .polaroid.r1 { transform: rotate(0.9deg); }
+    .polaroid.r2 { transform: rotate(-0.5deg); }
+    .polaroid.r3 { transform: rotate(1.1deg); }
     .polaroid:hover { transform: rotate(0deg) scale(1.04) !important; box-shadow: var(--shadow-lift); z-index: 10; }
     .polaroid img { display: block; width: 100%; height: auto; }
     .polaroid .caption {
@@ -238,20 +239,32 @@
     const gallery = document.getElementById('gallery');
     const empty = document.getElementById('empty-state');
     gallery.innerHTML = '';
+    // Répartition ligne par ligne (gauche -> droite, puis ligne suivante)
+    const nCols = Math.max(1, Math.min(4, Math.floor((gallery.clientWidth + 28.8) / (220 + 28.8))));
+    galleryCols = nCols;
+    const cols = Array.from({ length: nCols }, () => {
+      const c = document.createElement('div'); c.className = 'gallery-col'; gallery.appendChild(c); return c;
+    });
     if (!photos.length) { empty.style.display = 'flex'; return; }
     empty.style.display = 'none';
     document.getElementById('photo-count').textContent = `${photos.length} photo${photos.length > 1 ? 's' : ''}`;
     photos.forEach((p, i) => {
       const div = document.createElement('div');
-      div.className = 'polaroid';
+      div.className = 'polaroid r' + (i % 4);
       div.style.animationDelay = `${i * 0.035}s`;
       const d = new Date(p.created_at);
       const label = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
       div.innerHTML = `<img src="${PHOTOS}/${p.filename}" loading="lazy" alt="" onerror="this.closest('.polaroid').style.display='none'" /><div class="caption">${label}</div>`;
       div.addEventListener('click', () => openLightbox(i));
-      gallery.appendChild(div);
+      cols[i % nCols].appendChild(div);
     });
   }
+  let galleryCols = 0;
+  window.addEventListener('resize', () => {
+    const g = document.getElementById('gallery');
+    const n = Math.max(1, Math.min(4, Math.floor((g.clientWidth + 28.8) / (220 + 28.8))));
+    if (photos.length && n !== galleryCols) renderGallery();
+  });
 
   function openLightbox(idx) { lbIdx = idx; updateLb(); document.getElementById('lightbox').classList.add('open'); document.body.style.overflow = 'hidden'; }
   function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); document.body.style.overflow = ''; }
