@@ -356,6 +356,11 @@ func handleRotate(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, http.StatusNotFound, map[string]string{"error": "file not found"})
 		return
 	}
+	// La date affichée est la date de modification du fichier : on la conserve.
+	var origTime time.Time
+	if st, err := f.Stat(); err == nil {
+		origTime = st.ModTime()
+	}
 	img, _, err := image.Decode(f)
 	f.Close()
 	if err != nil {
@@ -379,10 +384,16 @@ func handleRotate(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": "cannot save image"})
 		return
 	}
-	defer out.Close()
 	if err := jpeg.Encode(out, dst, &jpeg.Options{Quality: 88}); err != nil {
+		out.Close()
 		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": "cannot encode image"})
 		return
+	}
+	out.Close()
+	if !origTime.IsZero() {
+		if err := os.Chtimes(filePath, origTime, origTime); err != nil {
+			log.Printf("Chtimes error: %v", err)
+		}
 	}
 
 	jsonResponse(w, http.StatusOK, map[string]string{"rotated": filename})
